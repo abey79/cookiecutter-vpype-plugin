@@ -78,10 +78,11 @@ jobs:
       - name: Invalid inputs are rejected
         run: |
           for arg in project_name=vpype project_name='vpype_foo!' command_name=My-Fill \
-              command_name=import command_name=read version=abc author_github_id=a_b \
+              command_name=import command_name=range command_name=read version=abc author_github_id=a_b \
               project_description='a "quoted" word'; do
-            if uvx cookiecutter . --no-input --output-dir "$RUNNER_TEMP" "$arg"; then
-              echo "::error::$arg was accepted"
+            output=$(uvx cookiecutter . --no-input --output-dir "$RUNNER_TEMP" "$arg" 2>&1) || true
+            if ! grep "^ERROR: [a-z_]* '" <<< "$output"; then
+              echo "::error::$arg was not rejected by the hook: $output"
               exit 1
             fi
           done
@@ -95,7 +96,8 @@ jobs:
 
           from vpype_cli import cli
 
-          known = set(re.findall(r"\w+", Path("hooks/pre_gen_project.py").read_text()))
-          if missing := set(cli.commands) - known:
+          hook = Path("hooks/pre_gen_project.py").read_text()
+          known = re.search(r'BUILT_IN_COMMANDS = set\(\s*"""(.*?)"""', hook, re.DOTALL)[1].split()
+          if missing := set(cli.commands) - set(known):
               sys.exit(f"Add to BUILT_IN_COMMANDS in hooks/pre_gen_project.py: {sorted(missing)}")
           EOF

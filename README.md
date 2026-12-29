@@ -8,7 +8,7 @@ The generated project contains a working example command, tests, linting, type c
 
 The [`create-vpype-plugin`](https://github.com/abey79/vpype/tree/master/skills/create-vpype-plugin) skill in the *vpype* repository guides an agent from the idea to the published repository. Without it, a prompt like this one works too:
 
-> Create a vpype plug-in which [...]. Generate the project with `uvx cookiecutter gh:abey79/cookiecutter-vpype-plugin --no-input project_name=vpype-foo command_name=foo` (see the template's README for all the variables), then read its AGENTS.md and replace the example command.
+> Create a vpype plug-in which [...]. Generate the project with `uvx cookiecutter gh:abey79/cookiecutter-vpype-plugin --no-input project_name=vpype-foo command_name=foo project_description="..." author_name="..." author_github_id=...` with my details, then read its AGENTS.md and replace the example command.
 
 ## Manually
 

@@ -52,27 +52,28 @@ def shift_odd(lines: vp.LineCollection, offset: float) -> vp.LineCollection:
     return result
 ```
 
-For a global processor, `document.clone()` likewise keeps the global metadata, including the page size, but not the layers. Use `document.replace(new_lines, layer_id)` to change the geometry of a layer and keep its metadata.
+A global processor can modify `document` in place and return it. Use `document.replace(new_lines, layer_id)` to change the geometry of a layer and keep its metadata. To start from an empty copy, use `document.clone(keep_layers=True)`, which keeps the page size and the metadata of the document and of its layers.
 
 ## Command-line interface
 
 - Use the parameter types of `vpype_cli` instead of those of `click`: `LengthType`, `AngleType` (gives degrees), `IntegerType`, `FloatType`, `TextType`, `PageSizeType`, `ChoiceType`, `IntRangeType`, `FloatRangeType`, `PathType`, `FileType`. They let users pass expressions (`--pitch "%2*cm%"`) and properties (`"{vp_name}"`). Write defaults as strings, which are converted like user input.
 - The docstring is the help displayed to users: explain what the command does and include an example. Describe every option with `help=`. `click` rewraps paragraphs, so separate them with blank lines, and check the result with `--help`.
-- For errors caused by user input, raise `click.BadParameter` or `click.UsageError`. Print information with `logging`, not `print()`.
+- For errors caused by user input, raise `click.BadParameter` or `click.UsageError`. Use `logging` for diagnostics (`logging.info()` is only displayed with `vpype -v`), and `click.echo()` if the purpose of the command is to print something.
 - For randomness, use the global generators (`np.random.uniform()`, `random.random()`...), without seeding them. *vpype* seeds them, and `vpype --seed 42 ...` must give reproducible results. `np.random.default_rng()` ignores this seed.
 
 ## Testing
 
-`vpype_cli.execute("mycommand --option 1cm")` runs a pipeline and returns the resulting `Document`. Pass an input document as second argument to test processors. Check exact coordinates rather than only counts, and cover the edge cases: empty layers, dots, closed paths. For processors, also check that metadata is preserved.
+`vpype_cli.execute("mycommand --option 1cm")` runs a pipeline and returns the resulting `Document`. Pass an input document as second argument to test processors, and `global_opt="--seed 42"` to test randomness. Check exact coordinates rather than only counts, and cover the edge cases: empty layers, dots, closed paths. For processors, also check that metadata is preserved.
 
 Passing tests do not show that a drawing looks right. **Render the result to an image and look at it:**
 
 ```bash
+mkdir -p output
 uv run vpype {{ cookiecutter.command_name }} layout a5 write output/result.svg
 uv run --with resvg-py python -c "import resvg_py; open('output/result.png', 'wb').write(resvg_py.svg_to_bytes(svg_path='output/result.svg', background='white', dpi=192))"
 ```
 
-`output/` is ignored by git, and must be created first. `show` opens a window and blocks: only use it if the user asks. To check numbers instead, end a pipeline with `stat`.
+`output/` is ignored by git. `show` opens a window and blocks: only use it if the user asks. To check numbers instead, end a pipeline with `stat`.
 
 ## Installation by users
 

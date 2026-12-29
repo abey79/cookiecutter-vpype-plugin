@@ -29,6 +29,9 @@ BUILT_IN_COMMANDS = set(
     """.split()
 )
 
+# Names used by the example command, which its function must not shadow.
+NAMES_IN_CODE = {"click", "float", "int", "np", "range", "vp", "vpype_cli"}
+
 errors = []
 
 if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", PROJECT_SLUG):
@@ -44,8 +47,10 @@ if not re.fullmatch(r"[a-z][a-z0-9_]*", PROJECT_IDENTIFIER) or keyword.iskeyword
         f"project_identifier {PROJECT_IDENTIFIER!r} must be a valid lowercase Python identifier "
         "(it is derived from project_slug by default)"
     )
-elif PROJECT_IDENTIFIER in {"vpype", "vpype_cli", "vpype_viewer"}:
-    errors.append(f"project_identifier {PROJECT_IDENTIFIER!r} is a package of vpype itself")
+elif PROJECT_IDENTIFIER in {"click", "numpy", "vpype", "vpype_cli", "vpype_viewer"}:
+    errors.append(
+        f"project_identifier {PROJECT_IDENTIFIER!r} is the name of a package used by the plug-in"
+    )
 
 if not re.fullmatch(r"[a-z][a-z0-9]*([-_][a-z0-9]+)*", COMMAND_NAME) or len(COMMAND_NAME) > 30:
     errors.append(
@@ -54,10 +59,10 @@ if not re.fullmatch(r"[a-z][a-z0-9]*([-_][a-z0-9]+)*", COMMAND_NAME) or len(COMM
     )
 elif COMMAND_NAME in BUILT_IN_COMMANDS:
     errors.append(f"command_name {COMMAND_NAME!r} is already a built-in vpype command")
-elif keyword.iskeyword(COMMAND_IDENTIFIER) or COMMAND_IDENTIFIER in {"np", "vp", "vpype_cli"}:
+elif keyword.iskeyword(COMMAND_IDENTIFIER) or COMMAND_IDENTIFIER in NAMES_IN_CODE:
     errors.append(f"command_name {COMMAND_NAME!r} conflicts with a name used in the Python code")
 
-if not re.fullmatch(r"\d+(\.\d+)*((a|b|rc)\d+)?", VERSION):
+if not re.fullmatch(r"(0|[1-9]\d*)(\.(0|[1-9]\d*))+((a|b|rc)\d+)?", VERSION):
     errors.append(f"version {VERSION!r} must look like 0.1.0 or 1.0.0rc1")
 
 if not re.fullmatch(r"[A-Za-z0-9]+(-[A-Za-z0-9]+)*", AUTHOR_GITHUB_ID):

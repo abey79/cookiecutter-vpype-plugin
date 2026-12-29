@@ -19,7 +19,7 @@ lint:
   uv run ruff format --check
   uv run mypy
 
-# run the tests (accepts pytest arguments)
+# run the tests (for arguments with spaces, use `uv run pytest` instead)
 test *args='':
   uv run pytest {{args}}
 
