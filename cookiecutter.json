@@ -1,11 +1,13 @@
 {
-    "project_name": "My Plugin",
+    "project_name": "vpype-my-plugin",
     "project_slug": "{{ cookiecutter.project_name|lower|replace(' ', '-') }}",
     "project_identifier": "{{ cookiecutter.project_slug|replace('-', '_') }}",
     "project_description": "My vpype plug-in",
-    "command_name": "{{cookiecutter.project_identifier}}",
+    "command_name": "{{ cookiecutter.project_slug|replace('vpype-', '') }}",
     "version": "0.1.0",
     "author_name": "John Doe",
     "author_github_id": "jdoe",
-    "line_length": 95
+    "publish_to_pypi": ["no", "yes"],
+    "__command_identifier": "{{ cookiecutter.command_name|replace('-', '_') }}",
+    "_copy_without_render": [".github/workflows/*", "justfile"]
 }

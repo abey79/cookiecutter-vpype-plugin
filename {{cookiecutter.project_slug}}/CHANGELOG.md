@@ -1,5 +1,5 @@
-# Change log
+# Changelog
 
-## 0.1.0 (UNRELEASED)
+## {{ cookiecutter.version }} (unreleased)
 
-* Initial release
+- Initial release
