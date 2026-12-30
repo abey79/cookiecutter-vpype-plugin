@@ -73,7 +73,7 @@ uv run vpype {{ cookiecutter.command_name }} layout a5 write output/result.svg
 uv run --with resvg-py python -c "import resvg_py; open('output/result.png', 'wb').write(resvg_py.svg_to_bytes(svg_path='output/result.svg', background='white', dpi=192))"
 ```
 
-`output/` is ignored by git. `show` opens a window and blocks: only use it if the user asks. To check numbers instead, end a pipeline with `stat`.
+Keep the `dpi` argument: without it, rendering fails with "SVG has an invalid size", because *vpype* writes sizes in cm. `output/` is ignored by git. `show` opens a window and blocks: only use it if the user asks. To check numbers instead, end a pipeline with `stat`.
 
 ## Installation by users
 
