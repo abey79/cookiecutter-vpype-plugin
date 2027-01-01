@@ -1,71 +1,54 @@
-# {{cookiecutter.project_name}}
+# {{ cookiecutter.project_name }}
 
-[`vpype`](https://github.com/abey79/vpype) plug-in to [_to be completed_]
+{{ cookiecutter.project_description }}
 
+This is a plug-in for [*vpype*](https://github.com/abey79/vpype), the Swiss Army knife of vector graphics for pen plotters.
 
-## Examples
+## Usage
 
-_to be completed_
+```bash
+vpype {{ cookiecutter.command_name }} --count 10 --pitch 3mm layout a5 write output.svg
+```
 
+Run `vpype {{ cookiecutter.command_name }} --help` for the list of options.
 
 ## Installation
 
-See the [installation instructions](https://vpype.readthedocs.io/en/latest/install.html) for information on how
-to install `vpype`.
-
-If *vpype* was installed using pipx, use the following command:
+With [uv](https://docs.astral.sh/uv/):
 
 ```bash
-$ pipx inject vpype {{cookiecutter.project_slug}}
+{%- if cookiecutter.publish_to_pypi == "yes" %}
+uv tool install --python 3.13 "vpype[all]" --with {{ cookiecutter.project_slug }}
+{%- else %}
+uv tool install --python 3.13 "vpype[all]" --with git+https://github.com/{{ cookiecutter.author_github_id }}/{{ cookiecutter.project_slug }}
+{%- endif %}
 ```
 
-If *vpype* was installed using pip in a virtual environment, activate the virtual environment and use the following command:
+This replaces any existing *vpype* installation made with uv, **including its plug-ins**. List your current plug-ins with `uv tool list --show-with`, and add a `--with` option for each one you want to keep.
+
+## Development
 
 ```bash
-$ pip install {{cookiecutter.project_slug}}
+git clone https://github.com/{{ cookiecutter.author_github_id }}/{{ cookiecutter.project_slug }}
+cd {{ cookiecutter.project_slug }}
+uv sync
+uv run vpype {{ cookiecutter.command_name }} show
+uv run just check
 ```
 
-Check that your install is successful:
+Run `uv run just` for the list of development commands.
+{%- if cookiecutter.publish_to_pypi == "yes" %}
 
-```
-$ vpype {{cookiecutter.command_name}} --help
-[...]
-```
+## Releasing
 
-## Documentation
+One-time setup, which lets GitHub Actions publish without an API token: on PyPI, add a [pending trusted publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) with project name `{{ cookiecutter.project_slug }}`, owner `{{ cookiecutter.author_github_id }}`, repository `{{ cookiecutter.project_slug }}`, workflow `release.yml`, and environment `pypi`.
 
-The complete plug-in documentation is available directly in the CLI help:
+For each release:
 
-```bash
-$ vpype {{cookiecutter.command_name}} --help
-```
-
-
-## Development setup
-
-Here is how to clone the project for development:
-
-```bash
-$ git clone https://github.com/{{cookiecutter.author_github_id}}/{{cookiecutter.project_slug}}.git
-$ cd {{cookiecutter.project_slug}}
-```
-
-Create a virtual environment:
-
-```bash
-$ python3 -m venv venv
-$ source venv/bin/activate
-$ pip install --upgrade pip
-```
-
-Install `{{cookiecutter.project_slug}}` and its dependencies (including `vpype`):
-
-```bash
-$ pip install -e .
-$ pip install -r dev-dependencies.txt
-```
-
+1. Set the version with `uv version X.Y.Z`, update `CHANGELOG.md`, commit, and push.
+2. Once CI passes, push the tag: `git tag X.Y.Z && git push origin X.Y.Z`. This publishes to PyPI, which cannot be undone.
+{%- endif %}
 
 ## License
 
-See the [LICENSE](LICENSE) file for details.
+MIT, see [LICENSE](LICENSE).

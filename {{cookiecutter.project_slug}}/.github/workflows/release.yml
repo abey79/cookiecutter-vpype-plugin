@@ -1,49 +1,43 @@
-{% raw %}
+# Pushing a version tag publishes it to PyPI. See "Releasing" in README.md.
 name: Release
 
 on:
   push:
     tags:
-      - '*.*.*'
+      - "[0-9]+.[0-9]+*"
+
+permissions: {}
 
 jobs:
-
-  job_release:
-    name: Create Release and Upload to PyPI
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-    - name: Get tag
-      id: tag
-      run: |
-        echo ::set-output name=tag::${GITHUB_REF#refs/tags/}
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      - name: Check that the tag matches the project version
+        run: test "$(uv version --short)" = "$GITHUB_REF_NAME"
+      - run: uv sync --locked
+      - run: uv run just check
+      - run: uv build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
 
-    - name: Checkout code
-      uses: actions/checkout@v2
-
-    - name: Set up Python 3.10
-      uses: actions/setup-python@v2
-      with:
-        python-version: '3.10'
-
-    - name: Build
-      id: build
-      run: |
-        python setup.py build sdist bdist_wheel
-
-    - name: Create Release
-      uses: "marvinpinto/action-automatic-releases@latest"
-      with:
-        repo_token: "${{ secrets.GITHUB_TOKEN }}"
-        automatic_release_tag: ${{ steps.tag.outputs.tag }}
-        prerelease: false
-        draft: true
-        files: |
-          dist/*
-
-    - name: Publish to PyPI
-      uses: pypa/gh-action-pypi-publish@release/v1
-      with:
-        user: __token__
-        password: ${{ secrets.PYPI_TOKEN }}
-        verbose: true
-{% endraw %}
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi  # must match the trusted publisher on PyPI
+    permissions:
+      id-token: write  # for trusted publishing, which needs no API token
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

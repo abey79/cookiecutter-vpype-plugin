@@ -1,11 +1,67 @@
+[project]
+name = "{{ cookiecutter.project_slug }}"
+version = "{{ cookiecutter.version }}"
+description = "{{ cookiecutter.project_description }}"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "{{ cookiecutter.author_name }}" }]
+requires-python = ">=3.11"
+classifiers = [
+    "Environment :: Plugins",
+    "Topic :: Multimedia :: Graphics",
+]
+dependencies = [
+    "click",
+    "numpy",
+    "vpype>=1.15,<2",  # not vpype[all]: users choose whether to install the viewer
+]
+
+[project.urls]
+Repository = "https://github.com/{{ cookiecutter.author_github_id }}/{{ cookiecutter.project_slug }}"
+
+# One line per command.
+[project.entry-points."vpype.plugins"]
+{{ cookiecutter.command_name }} = "{{ cookiecutter.project_identifier }}.{{ cookiecutter.__command_identifier }}:{{ cookiecutter.__command_identifier }}"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.1",
+    "pytest>=9",
+    "ruff>=0.15",
+    "rust-just>=1.40",
+    "vpype[all]",  # for the `show` command
+]
+
 [build-system]
-requires = ["setuptools", "wheel", "numpy"]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
 
-[tool.black]
-line-length = {{cookiecutter.line_length}}
-target-version = ["py38", "py39", "py310"]
+[tool.uv.build-backend]
+module-name = "{{ cookiecutter.project_identifier }}"
 
-[tool.isort]
-profile = "black"
-line_length = {{cookiecutter.line_length}}
-src_paths = ["{{cookiecutter.project_identifier}}"]
+[tool.ruff]
+line-length = 95
+
+[tool.ruff.lint]
+select = [
+    "B",
+    "D103",  # the docstring of a command is its help
+    "E",
+    "F",
+    "I",
+    "UP",
+    "W",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D103"]
+
+[tool.mypy]
+files = ["src", "tests"]
+disallow_untyped_defs = true
+# vpype has type annotations but does not advertise them (no py.typed)
+follow_untyped_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

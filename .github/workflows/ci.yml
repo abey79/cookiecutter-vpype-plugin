@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"  # catch breakage caused by new releases of the dependencies
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  generate:
+    name: ${{ matrix.name }} (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        name: [defaults, hyphenated command, PyPI]
+        include:
+          - name: defaults
+            project: vpype-my-plugin
+            command: my-plugin
+            args: ""
+          - name: hyphenated command
+            project: vpype-fill
+            command: my-fill
+            args: project_name=vpype-fill command_name=my-fill
+          - name: PyPI
+            project: vpype-foo
+            command: foo
+            args: project_name=vpype-foo command_name=foo publish_to_pypi=yes
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: template
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false  # there is no lock file to use as cache key
+
+      - name: Generate the project
+        run: |
+          uvx cookiecutter ./template --no-input ${{ matrix.args }}
+          test -f ${{ matrix.project }}/uv.lock
+
+      - name: Run its checks
+        working-directory: ${{ matrix.project }}
+        run: |
+          uv sync --locked
+          uv run just check
+          uv run vpype ${{ matrix.command }} --count 3 --pitch 1cm layout a5 write output.svg
+          test -s output.svg
+          uv build
+
+      - name: Check its workflows
+        if: runner.os == 'Linux'
+        working-directory: ${{ matrix.project }}
+        run: |
+          test -f .github/workflows/release.yml && found=yes || found=no
+          test "$found" = "${{ matrix.name == 'PyPI' && 'yes' || 'no' }}"
+          uvx --from actionlint-py actionlint .github/workflows/*.yml
+
+  validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Invalid inputs are rejected
+        run: |
+          for arg in project_name=vpype project_name='vpype_foo!' command_name=My-Fill \
+              command_name=import command_name=range command_name=read version=abc author_github_id=a_b \
+              project_description='a "quoted" word'; do
+            output=$(uvx cookiecutter . --no-input --output-dir "$RUNNER_TEMP" "$arg" 2>&1) || true
+            if ! grep "^ERROR: [a-z_]* '" <<< "$output"; then
+              echo "::error::$arg was not rejected by the hook: $output"
+              exit 1
+            fi
+          done
+
+      - name: The list of built-in commands is up to date
+        run: |
+          uvx --python 3.13 --from vpype python - <<'EOF'
+          import re
+          import sys
+          from pathlib import Path
+
+          from vpype_cli import cli
+
+          hook = Path("hooks/pre_gen_project.py").read_text()
+          known = re.search(r'BUILT_IN_COMMANDS = set\(\s*"""(.*?)"""', hook, re.DOTALL)[1].split()
+          if missing := set(cli.commands) - set(known):
+              sys.exit(f"Add to BUILT_IN_COMMANDS in hooks/pre_gen_project.py: {sorted(missing)}")
+          EOF

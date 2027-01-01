@@ -1,0 +1,27 @@
+set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
+
+# list the recipes
+default:
+  @just --list
+
+# install the development environment
+install:
+  uv sync
+
+# fix lint errors where possible and format the code
+format:
+  uv run ruff check --fix
+  uv run ruff format
+
+# check linting, formatting, and types without changing files
+lint:
+  uv run ruff check
+  uv run ruff format --check
+  uv run mypy
+
+# run the tests (for arguments with spaces, use `uv run pytest` instead)
+test *args='':
+  uv run pytest {{args}}
+
+# run all the checks, like CI does
+check: lint test
